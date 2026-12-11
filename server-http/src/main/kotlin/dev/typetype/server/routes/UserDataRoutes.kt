@@ -77,5 +77,6 @@ internal fun Route.userDataRoutes(
         svc.blockedService,
         svc.accessControlService,
         svc.focusService,
+        svc.historyService,
     )
 }

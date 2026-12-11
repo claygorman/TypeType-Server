@@ -10,18 +10,21 @@ import dev.typetype.server.services.HomeRecommendationCursorCodec
 import dev.typetype.server.services.HomeRecommendationDeviceClass
 import dev.typetype.server.services.HomeRecommendationSessionContext
 import dev.typetype.server.services.HomeRecommendationSessionIntent
+import dev.typetype.server.services.HistoryService
 import dev.typetype.server.services.HomeRecommendationService
 import dev.typetype.server.services.VALID_SERVICE_IDS
 import dev.typetype.server.services.YOUTUBE_SERVICE_ID
 import dev.typetype.server.services.filterAllowed
 import dev.typetype.server.services.filterBlocked
 import dev.typetype.server.services.filterFocus
+import dev.typetype.server.services.filterWatched
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 
 private const val MAX_RECOMMENDATION_SHORTS_LIMIT = 60
+private const val RECENT_HISTORY_LIMIT = 500
 
 fun Route.homeRecommendationShortsRoutes(
     recommendationService: HomeRecommendationService,
@@ -29,6 +32,7 @@ fun Route.homeRecommendationShortsRoutes(
     blockedService: BlockedService,
     accessControlService: AccessControlService? = null,
     focusService: FocusService? = null,
+    historyService: HistoryService? = null,
 ) {
     get("/recommendations/shorts") {
         call.withJwtAuth(authService) { userId ->
@@ -60,6 +64,10 @@ fun Route.homeRecommendationShortsRoutes(
                     context = HomeRecommendationContext(serviceId, sessionContext),
                     debug = debug,
                 ).filterAllowed(profile).filterBlocked(blocked).filterFocus(focusService?.profileFor(userId))
+                .filterWatched(
+                    historyService?.search(userId, q = null, from = null, to = null, limit = RECENT_HISTORY_LIMIT, offset = 0)
+                        ?.first?.map { it.url }.orEmpty(),
+                )
             call.respond(response)
         }
     }
