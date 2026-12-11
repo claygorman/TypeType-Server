@@ -45,5 +45,12 @@ private fun Throwable.isDeterministicExtractionError(): Boolean = when (this) {
     is ReCaptchaException,
     is BilibiliRiskControlException,
     is IllegalArgumentException -> true
-    else -> false
+    else -> isBlockedWebPlayerResponse()
 }
+
+// YouTube answers a bot-flagged WEB player request with a response that has no videoDetails.
+// Retrying from the same IP gets the same answer, so it only adds delay before the SABR fallback.
+private fun Throwable.isBlockedWebPlayerResponse(): Boolean =
+    message == BLOCKED_WEB_PLAYER_MESSAGE
+
+private const val BLOCKED_WEB_PLAYER_MESSAGE = "Initial WEB player response is not valid"
