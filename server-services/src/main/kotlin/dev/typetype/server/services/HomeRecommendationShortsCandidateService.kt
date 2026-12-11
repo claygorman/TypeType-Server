@@ -6,6 +6,7 @@ class HomeRecommendationShortsCandidateService {
         profile: HomeRecommendationProfile,
         signalContext: HomeRecommendationSignalContext,
         candidateService: HomeRecommendationCandidateService,
+        serviceId: Int = YOUTUBE_SERVICE_ID,
     ): HomeRecommendationCandidatePool {
         val subscriptions = candidateService.fetchSubscriptionCandidates(userId, HomeRecommendationPoolMode.SHORTS)
             .asSequence()
@@ -33,9 +34,15 @@ class HomeRecommendationShortsCandidateService {
             .map { it.copy(video = it.video.copy(isShortFormContent = it.video.isShortFormContent || it.video.duration in 1L..85L)) }
             .filter { it.video.isShortFormContent }
             .toList()
+        // Trending shorts widen the pool beyond subscription lookalikes (home already uses trending).
+        val trendingShorts = runCatching { candidateService.fetchTrendingCandidates(serviceId) }.getOrDefault(emptyList())
+            .asSequence()
+            .map { it.copy(video = it.video.copy(isShortFormContent = it.video.isShortFormContent || it.video.duration in 1L..85L)) }
+            .filter { it.video.isShortFormContent }
+            .toList()
         val discovery = HomeRecommendationDiscoveryAssembler().build(
             profile = profile,
-            candidates = relatedFromSubscriptions + relatedFromFavorites,
+            candidates = relatedFromSubscriptions + relatedFromFavorites + trendingShorts,
             explorationCap = HomeRecommendationShortsSources.DISCOVERY_CAP,
         )
         val dedupedSubscriptions = HomeRecommendationShortsDeduplicator.apply(

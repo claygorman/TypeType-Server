@@ -36,7 +36,7 @@ class HomeRecommendationCandidateService(
             if (serviceId != YOUTUBE_SERVICE_ID) {
                 return HomeRecommendationCandidatePool(subscriptions = emptyList(), discovery = emptyList())
             }
-            return shortsCandidateService.fetch(userId, profile, signalContext, this)
+            return shortsCandidateService.fetch(userId, profile, signalContext, this, serviceId)
         }
         val subscriptions = fetchSubscriptionCandidates(userId, mode)
             .filter { recommendationServiceId(it.url) == serviceId }
@@ -93,6 +93,8 @@ class HomeRecommendationCandidateService(
         relatedPerSeedLimit: Int,
     ): List<HomeRecommendationTaggedVideo> =
         relatedCandidateService.fetch(seedUrls, source, seedLimit, relatedPerSeedLimit)
+
+    suspend fun fetchTrendingCandidates(serviceId: Int): List<HomeRecommendationTaggedVideo> = fetchTrending(serviceId)
 
     private suspend fun fetchTrending(serviceId: Int): List<HomeRecommendationTaggedVideo> =
         when (val result = trendingService.getTrending(serviceId)) {
