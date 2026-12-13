@@ -1,0 +1,23 @@
+OfflinePlaylistResponse:
+  type: object
+  required: [available, enabled, videos]
+  properties:
+    available:
+      type: boolean
+      description: False when the server has no OFFLINE_CACHE_DIR configured.
+    enabled: { type: boolean }
+    videos:
+      type: array
+      description: One entry per playlist video, in playlist order.
+      items: { $ref: '#/OfflineVideoStatusItem' }
+OfflineVideoStatusItem:
+  type: object
+  required: [url, status]
+  properties:
+    url: { type: string }
+    status: { type: string, enum: [queued, downloading, ready, failed, none] }
+    sizeBytes: { type: integer, format: int64, nullable: true }
+    error:
+      type: string
+      nullable: true
+      description: Short failure reason, or a pause reason on queued videos when the server disk is near its limit.

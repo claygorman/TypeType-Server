@@ -51,6 +51,8 @@ paths:
   /podcasts/episodes: { $ref: ./openapi/paths/podcasts.yaml#/PodcastEpisodes }
   /favorites/status: { $ref: ./openapi/paths/favorites.yaml#/FavoriteStatus }
   /playlist: { $ref: ./openapi/paths/playlists.yaml#/Playlist }
+  /playlists/{id}/offline: { $ref: ./openapi/paths/offline.yaml#/PlaylistOffline }
+  /offline-media/{videoKey}: { $ref: ./openapi/paths/offline.yaml#/OfflineMedia }
   /saved-playlists: { $ref: ./openapi/paths/saved-playlists.yaml#/SavedPlaylists }
   /saved-playlists/{id}: { $ref: ./openapi/paths/saved-playlists.yaml#/SavedPlaylist }
   /subscriptions: { $ref: ./openapi/paths/subscriptions.yaml#/Subscriptions }
@@ -197,6 +199,8 @@ components:
       $ref: ./openapi/components/instance.yaml#/InstanceResponse
     StreamResponse:
       $ref: ./openapi/components/streams.yaml#/StreamResponse
+    OfflinePlaylistResponse:
+      $ref: ./openapi/components/offline.yaml#/OfflinePlaylistResponse
     AudioOnlyStreamResponse:
       $ref: ./openapi/components/streams.yaml#/AudioOnlyStreamResponse
     SubtitleItem:

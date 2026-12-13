@@ -28,6 +28,7 @@ import dev.typetype.server.services.UserAdminService
 import dev.typetype.server.services.PushNotificationScheduler
 import dev.typetype.server.services.BiliBiliSessionRefreshScheduler
 import dev.typetype.server.services.YoutubeSessionRefreshScheduler
+import dev.typetype.server.services.offline.OfflineDownloadWorker
 import dev.typetype.server.services.SubscriptionFeedRefreshScheduler
 import dev.typetype.server.portability.PortabilityEngineFactory
 import io.ktor.server.application.Application
@@ -90,6 +91,11 @@ fun Application.module() {
     val youtubeSessionRefreshScheduler = YoutubeSessionRefreshScheduler(svc.youtubeSessionRefreshService)
     youtubeSessionRefreshScheduler.start()
     svc.bilibiliMirrorWatch.start { adminSettingsService.get().bilibiliMirrorProbingEnabled }
+    val offlineDownloadWorker = svc.offlinePlaylistService.config?.let { config ->
+        OfflineDownloadWorker.create(svc.offlinePlaylistService, config, downloaderServiceUrl, authService, svc.streamService)
+    }
+    offlineDownloadWorker?.start()
+    monitor.subscribe(ApplicationStopped) { offlineDownloadWorker?.close() }
     monitor.subscribe(ApplicationStopped) { pushNotificationScheduler.close() }
     monitor.subscribe(ApplicationStopped) { subscriptionFeedRefreshScheduler.close() }
     monitor.subscribe(ApplicationStopped) { bilibiliSessionRefreshScheduler.close() }

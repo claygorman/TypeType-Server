@@ -21,6 +21,7 @@ dependencies {
     implementation("io.ktor:ktor-server-rate-limit-jvm:3.6.1")
     implementation("io.ktor:ktor-server-status-pages-jvm:3.6.1")
     implementation("io.ktor:ktor-server-compression-jvm:3.6.1")
+    implementation("io.ktor:ktor-server-partial-content-jvm:3.6.1")
     testImplementation("io.ktor:ktor-server-compression-jvm:3.6.1")
     implementation("io.ktor:ktor-server-call-logging-jvm:3.6.1")
     implementation("io.ktor:ktor-utils-jvm:3.6.1")

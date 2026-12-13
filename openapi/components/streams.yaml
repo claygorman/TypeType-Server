@@ -93,6 +93,14 @@ StreamResponse:
     collections: { type: array, items: { $ref: "./stream-collections.yaml#/StreamCollectionItem" }, default: [] }
     parts: { type: array, items: { $ref: "./stream-parts.yaml#/StreamPartItem" }, default: [] }
     endScreenElements: { type: array, items: { $ref: '#/EndScreenItem' }, default: [] }
+    offlineMediaUrl:
+      type: string
+      nullable: true
+      description: Signed same-origin URL of a server-side offline copy, set only for signed-in users when a ready copy exists.
+    offlineMediaType:
+      type: string
+      nullable: true
+      description: MIME type of the offline copy at offlineMediaUrl, such as video/mp4 or video/webm.
     sponsorBlockSegments: { type: array, items: { type: object }, default: [] }
     sponsorBlockAvailable:
       type: boolean

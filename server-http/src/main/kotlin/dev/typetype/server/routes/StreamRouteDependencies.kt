@@ -11,6 +11,7 @@ import dev.typetype.server.services.FocusService
 import dev.typetype.server.services.PublicHlsManifestTokenService
 import dev.typetype.server.services.ProviderMediaHandleService
 import dev.typetype.server.services.ProviderMediaWarmup
+import dev.typetype.server.services.offline.OfflineMediaLink
 
 internal data class StreamRouteDependencies(
     val authService: AuthService?,
@@ -27,4 +28,5 @@ internal data class StreamRouteDependencies(
     val youtubeRelatedVideos: (suspend (String) -> ExtractionResult<List<VideoItem>>)?,
     val tokenServiceUnavailable: () -> Boolean = { false },
     val youtubeSponsorBlock: (suspend (String, StreamResponse) -> StreamResponse)? = null,
+    val offlineMedia: (suspend (String) -> OfflineMediaLink?)? = null,
 )

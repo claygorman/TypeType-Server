@@ -43,6 +43,7 @@ internal fun Route.installStreamRoutes(
             },
             youtubeRelatedVideos = { url -> svc.youtubeRelatedVideosService.related(url) },
             youtubeSponsorBlock = svc::withYoutubeSponsorBlock,
+            offlineMedia = svc.offlinePlaylistService::mediaFor,
         )
         audioOnlyContractRoutes(
             streamService = svc.streamService,

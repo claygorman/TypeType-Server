@@ -15,6 +15,7 @@ import dev.typetype.server.services.PublicHlsManifestTokenService
 import dev.typetype.server.services.ProviderMediaHandleService
 import dev.typetype.server.services.ProviderMediaWarmup
 import dev.typetype.server.services.StreamService
+import dev.typetype.server.services.offline.OfflineMediaLink
 import dev.typetype.server.services.filterAllowed
 import dev.typetype.server.services.filterBlocked
 import dev.typetype.server.services.filterFocus
@@ -46,6 +47,7 @@ fun Route.streamRoutes(
     previewsEnabled: Boolean = StreamPreview.enabledByDefault,
     tokenServiceUnavailable: () -> Boolean = { false },
     youtubeSponsorBlock: (suspend (String, StreamResponse) -> StreamResponse)? = null,
+    offlineMedia: (suspend (String) -> OfflineMediaLink?)? = null,
     sabrStreamContractFilter: (suspend (String, StreamResponse) -> StreamResponse?)? = null,
 ) {
     val dependencies = StreamRouteDependencies(
@@ -63,6 +65,7 @@ fun Route.streamRoutes(
         youtubeRelatedVideos = youtubeRelatedVideos,
         tokenServiceUnavailable = tokenServiceUnavailable,
         youtubeSponsorBlock = youtubeSponsorBlock,
+        offlineMedia = offlineMedia,
     )
     val bootstrapDependencies = dependencies.copy(youtubeRelatedVideos = null)
     streamRoute("/streams/youtube/sabr", StreamDeliveryMode.YoutubeSabr, streamService, dependencies, previewsEnabled)
@@ -184,7 +187,7 @@ private fun Route.streamRoute(
                     HttpHeaders.CacheControl,
                     streamCacheControl(deliveryMode, selected.isLive, access.userId),
                 )
-                call.respond(publicData)
+                call.respond(publicData.withOfflineMedia(url, access.userId, dependencies.offlineMedia))
             }
             is ExtractionResult.BadRequest -> call.respondExtractionBadRequest(result, deliveryMode.isYoutube())
             is ExtractionResult.Failure -> call.respondExtractionFailure(result, deliveryMode.isYoutube())

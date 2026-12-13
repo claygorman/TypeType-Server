@@ -17,7 +17,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 
-fun Route.playlistRoutes(playlistService: PlaylistService, authService: AuthService, metadataRepairService: UserVideoMetadataRepairService? = null) {
+fun Route.playlistRoutes(playlistService: PlaylistService, authService: AuthService, metadataRepairService: UserVideoMetadataRepairService? = null, onVideoAdded: () -> Unit = {}) {
     get("/playlists") {
         call.withJwtAuth(authService) { userId ->
             call.respond(playlistService.getAll(userId))
@@ -63,6 +63,7 @@ fun Route.playlistRoutes(playlistService: PlaylistService, authService: AuthServ
                 return@withJwtAuth call.respond(HttpStatusCode.BadRequest, ErrorResponse("Invalid request body"))
             }
             call.respond(HttpStatusCode.Created, playlistService.addVideo(userId, id, video))
+            onVideoAdded()
         }
     }
     put("/playlists/{id}/reorder") {

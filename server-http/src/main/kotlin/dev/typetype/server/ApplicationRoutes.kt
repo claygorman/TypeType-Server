@@ -24,6 +24,7 @@ import dev.typetype.server.routes.downloaderGatewayRoutes
 import dev.typetype.server.routes.deArrowRoutes
 import dev.typetype.server.routes.internalObservabilityRoutes
 import dev.typetype.server.routes.youtubeEgressResetRoutes
+import dev.typetype.server.routes.offlineMediaRoutes
 import dev.typetype.server.routes.oidcAuthRoutes
 import dev.typetype.server.routes.presenceRoutes
 import dev.typetype.server.routes.podcastRoutes
@@ -152,6 +153,7 @@ fun Application.installApplicationRoutes(
             )
         }
         downloaderGatewayRoutes(downloaderGatewayService)
+        offlineMediaRoutes(svc.offlinePlaylistService)
         oidcAuthRoutes(oidcAuthService, adminSettingsService, authSessionConfig)
         authRoutes(
             authService,

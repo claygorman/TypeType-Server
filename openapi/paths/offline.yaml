@@ -1,0 +1,56 @@
+PlaylistOffline:
+  parameters:
+    - { name: id, in: path, required: true, schema: { type: string } }
+  get:
+    tags: [user-data]
+    summary: Show the server-side offline copy state of an owned playlist
+    responses:
+      '200': { $ref: '#/OfflineStatus' }
+      '401': { $ref: ../components/common.yaml#/JsonError }
+      '404': { $ref: ../components/common.yaml#/JsonError }
+  put:
+    tags: [user-data]
+    summary: Keep copies of the playlist videos on the server disk
+    responses:
+      '200': { $ref: '#/OfflineStatus' }
+      '401': { $ref: ../components/common.yaml#/JsonError }
+      '404': { $ref: ../components/common.yaml#/JsonError }
+  delete:
+    tags: [user-data]
+    summary: Stop keeping copies of the playlist videos
+    parameters:
+      - name: deleteFiles
+        in: query
+        required: false
+        description: Also delete copies that no other enabled playlist needs.
+        schema: { type: boolean, default: false }
+    responses:
+      '200': { $ref: '#/OfflineStatus' }
+      '401': { $ref: ../components/common.yaml#/JsonError }
+      '404': { $ref: ../components/common.yaml#/JsonError }
+OfflineMedia:
+  get:
+    tags: [playback]
+    summary: Play a server-side offline copy
+    description: Use the offlineMediaUrl from a stream response. Supports HTTP Range requests.
+    security: []
+    parameters:
+      - { name: videoKey, in: path, required: true, schema: { type: string } }
+      - { name: token, in: query, required: true, schema: { type: string } }
+    responses:
+      '200':
+        description: The whole file.
+        content:
+          video/mp4: { schema: { type: string, format: binary } }
+          video/webm: { schema: { type: string, format: binary } }
+      '206':
+        description: The requested byte range.
+        content:
+          video/mp4: { schema: { type: string, format: binary } }
+          video/webm: { schema: { type: string, format: binary } }
+      '404': { $ref: ../components/common.yaml#/JsonError }
+OfflineStatus:
+  description: Offline copy state of the playlist.
+  content:
+    application/json:
+      schema: { $ref: ../components/offline.yaml#/OfflinePlaylistResponse }
