@@ -3,6 +3,9 @@ package dev.typetype.server
 import dev.typetype.server.models.StreamResponse
 import dev.typetype.server.cache.DragonflyService
 import dev.typetype.server.services.TwitchConfig
+import dev.typetype.server.services.offline.OfflineCacheConfig
+import dev.typetype.server.services.offline.OfflineMediaTokenService
+import dev.typetype.server.services.offline.OfflinePlaylistService
 import dev.typetype.server.services.TwitchService
 import dev.typetype.server.services.CommentSearchService
 import dev.typetype.server.services.CommentVoiceAudioService
@@ -164,6 +167,7 @@ class ServiceRegistry(
         enabled = pushNotificationsEnabled,
     )
     val playlistService = PlaylistService()
+    val offlinePlaylistService = OfflinePlaylistService(OfflineCacheConfig.fromEnvironment(), OfflineMediaTokenService(jwtSecret))
     val videoMetadataRepairService = UserVideoMetadataRepairService(VideoMetadataResolver(streamService))
     val savedPlaylistService = SavedPlaylistService()
     val watchLaterService = WatchLaterService()
