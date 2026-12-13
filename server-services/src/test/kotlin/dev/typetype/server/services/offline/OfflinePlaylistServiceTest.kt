@@ -43,12 +43,12 @@ class OfflinePlaylistServiceTest {
         return id
     }
 
-    private suspend fun markReady(service: OfflinePlaylistService, url: String) {
+    private suspend fun markReady(service: OfflinePlaylistService, url: String, height: Int? = null, fps: Int? = null, codec: String? = null) {
         val queue = OfflineDownloadQueue()
         val key = OfflineVideoKey.of(url)
         queue.markDownloading(OfflineDownloadCandidate(key, url, TEST_USER_ID, 60))
         File(dir, "$key.mp4").writeBytes(ByteArray(4))
-        queue.markReady(key, OfflineDownloadOutcome.Ready("$key.mp4", 4))
+        queue.markReady(key, OfflineDownloadOutcome.Ready("$key.mp4", 4, height, fps, codec))
     }
 
     @Test
@@ -131,5 +131,33 @@ class OfflinePlaylistServiceTest {
         markReady(service, first)
         service.disable(TEST_USER_ID, id, deleteFiles = false)
         assertEquals("ready", service.status(TEST_USER_ID, id)?.videos?.single()?.status)
+    }
+
+    @Test
+    fun `status carries live progress while downloading and height plus ready bytes once ready`() = runBlocking {
+        val service = service()
+        val id = playlist(first, shared)
+        service.enable(TEST_USER_ID, id)
+        markReady(service, first, height = 1080, fps = 60, codec = "avc1")
+        val key = OfflineVideoKey.of(shared)
+        OfflineDownloadQueue().markDownloading(OfflineDownloadCandidate(key, shared, TEST_USER_ID, 60))
+        service.progress.update(OfflineProgressSnapshot(key, progressPercent = 72, etaSeconds = 24, height = 2160))
+        val status = checkNotNull(service.status(TEST_USER_ID, id))
+        val (ready, downloading) = status.videos
+        assertEquals(4L, status.readyBytes)
+        assertEquals(1080, ready.height)
+        assertEquals(60, ready.fps)
+        val media = checkNotNull(service.mediaFor(first))
+        assertEquals(1080, media.height)
+        assertEquals(60, media.fps)
+        assertEquals("avc1", media.videoCodec)
+        assertEquals(4L, media.sizeBytes)
+        assertNull(ready.progressPercent)
+        assertEquals("downloading", downloading.status)
+        assertEquals(72, downloading.progressPercent)
+        assertEquals(24L, downloading.etaSeconds)
+        assertNull(downloading.height)
+        service.progress.clear(key)
+        assertNull(service.status(TEST_USER_ID, id)?.videos?.get(1)?.progressPercent)
     }
 }

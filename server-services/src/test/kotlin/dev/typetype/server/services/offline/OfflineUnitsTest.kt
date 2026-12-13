@@ -77,4 +77,35 @@ class OfflineUnitsTest {
         assertEquals("vp09", options.getString("videoCodec"))
         assertEquals(2160, options.getInt("height"))
     }
+
+    @Test
+    fun `job poll parses live progress and the resolved height`() {
+        val json = org.json.JSONObject(
+            """{"status":"running","stage":"downloading","progressPercent":72.4,"downloadedBytes":600,"totalBytes":800,""" +
+                """"etaSeconds":24,"speedBytesPerSecond":25,"error":null,"resolved":{"container":"webm","height":2160,"fps":59.94,"videoCodec":"vp09"}}""",
+        )
+        val job = OfflineDownloaderClient.parseJob(json)
+        assertEquals("webm", job.container)
+        assertEquals(60, job.fps)
+        assertEquals("vp09", job.videoCodec)
+        assertNull(job.error)
+        val progress = job.progress("key")
+        assertEquals(OfflineProgressSnapshot("key", "downloading", 72, 600, 800, 24, 25, 2160), progress)
+        val empty = OfflineDownloaderClient.parseJob(org.json.JSONObject("""{"status":"queued","etaSeconds":null}"""))
+        assertNull(empty.progressPercent)
+        assertNull(empty.etaSeconds)
+        assertNull(empty.height)
+    }
+
+    @Test
+    fun `progress holder only answers for the video it tracks and clears by key`() {
+        val holder = OfflineDownloadProgress()
+        holder.update(OfflineProgressSnapshot("a", progressPercent = 10))
+        assertEquals(10, holder.forVideo("a")?.progressPercent)
+        assertNull(holder.forVideo("b"))
+        holder.clear("b")
+        assertEquals(10, holder.forVideo("a")?.progressPercent)
+        holder.clear("a")
+        assertNull(holder.forVideo("a"))
+    }
 }

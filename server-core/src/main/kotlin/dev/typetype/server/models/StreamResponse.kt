@@ -51,6 +51,10 @@ data class StreamResponse(
     val endScreenElements: List<EndScreenItem> = emptyList(),
     val offlineMediaUrl: String? = null,
     val offlineMediaType: String? = null,
+    val offlineMediaHeight: Int? = null,
+    val offlineMediaFps: Int? = null,
+    val offlineMediaCodec: String? = null,
+    val offlineMediaSizeBytes: Long? = null,
     @Transient
     val providerMediaAlternates: Map<String, List<String>> = emptyMap(),
 )

@@ -8,13 +8,17 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class OfflineStreamMediaTest {
-    private val link: suspend (String) -> OfflineMediaLink? = { OfflineMediaLink("/api/offline-media/aaaaaaaaaaa?token=t", "video/webm") }
+    private val link: suspend (String) -> OfflineMediaLink? = { OfflineMediaLink("/api/offline-media/aaaaaaaaaaa?token=t", "video/webm", 1080, 60, "vp09", 812L) }
 
     @Test
     fun `signed-in users get the offline copy url and type`() = runBlocking {
         val response = testStreamResponse().withOfflineMedia("https://youtu.be/aaaaaaaaaaa", TEST_USER_ID, link)
         assertEquals("/api/offline-media/aaaaaaaaaaa?token=t", response.offlineMediaUrl)
         assertEquals("video/webm", response.offlineMediaType)
+        assertEquals(1080, response.offlineMediaHeight)
+        assertEquals(60, response.offlineMediaFps)
+        assertEquals("vp09", response.offlineMediaCodec)
+        assertEquals(812L, response.offlineMediaSizeBytes)
     }
 
     @Test

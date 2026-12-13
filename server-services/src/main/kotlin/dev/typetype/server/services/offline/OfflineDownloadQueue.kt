@@ -53,6 +53,8 @@ class OfflineDownloadQueue(private val clock: () -> Long = System::currentTimeMi
             it[fileName] = outcome.fileName
             it[sizeBytes] = outcome.sizeBytes
             it[height] = outcome.height
+            it[fps] = outcome.fps
+            it[videoCodec] = outcome.videoCodec
             it[error] = null
             it[updatedAt] = clock()
         } > 0

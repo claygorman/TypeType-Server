@@ -8,4 +8,8 @@ data class OfflineVideoStatusItem(
     val status: String,
     val sizeBytes: Long? = null,
     val error: String? = null,
+    val progressPercent: Int? = null,
+    val etaSeconds: Long? = null,
+    val height: Int? = null,
+    val fps: Int? = null,
 )

@@ -10,6 +10,10 @@ OfflinePlaylistResponse:
       type: array
       description: One entry per playlist video, in playlist order.
       items: { $ref: '#/OfflineVideoStatusItem' }
+    readyBytes:
+      type: integer
+      format: int64
+      description: Sum of the file sizes of this playlist's ready videos.
 OfflineVideoStatusItem:
   type: object
   required: [url, status]
@@ -21,3 +25,22 @@ OfflineVideoStatusItem:
       type: string
       nullable: true
       description: Short failure reason, or a pause reason on queued videos when the server disk is near its limit.
+    progressPercent:
+      type: integer
+      minimum: 0
+      maximum: 100
+      nullable: true
+      description: Live download progress, only while this video is the one downloading. Not persisted.
+    etaSeconds:
+      type: integer
+      format: int64
+      nullable: true
+      description: Estimated seconds left, only while downloading and when the downloader reports it.
+    height:
+      type: integer
+      nullable: true
+      description: Height of the stored copy (e.g. 1080), only on ready videos.
+    fps:
+      type: integer
+      nullable: true
+      description: Frame rate of the stored copy (rounded), only on ready videos when the downloader reported it.

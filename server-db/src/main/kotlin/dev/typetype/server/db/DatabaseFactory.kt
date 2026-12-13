@@ -135,6 +135,8 @@ object DatabaseFactory {
                 RssFeedServicesTable,
                 RssUserPoliciesTable,
             )
+            exec("ALTER TABLE offline_videos ADD COLUMN IF NOT EXISTS fps INTEGER")
+            exec("ALTER TABLE offline_videos ADD COLUMN IF NOT EXISTS video_codec TEXT")
             exec("ALTER TABLE blocked_channels ADD COLUMN IF NOT EXISTS name TEXT")
             exec("ALTER TABLE blocked_channels ADD COLUMN IF NOT EXISTS thumbnail_url TEXT")
             exec("ALTER TABLE push_devices ADD COLUMN IF NOT EXISTS p256dh TEXT")

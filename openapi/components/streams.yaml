@@ -101,6 +101,23 @@ StreamResponse:
       type: string
       nullable: true
       description: MIME type of the offline copy at offlineMediaUrl, such as video/mp4 or video/webm.
+    offlineMediaHeight:
+      type: integer
+      nullable: true
+      description: Height of the offline copy (e.g. 1080), when known.
+    offlineMediaFps:
+      type: integer
+      nullable: true
+      description: Frame rate of the offline copy (rounded), when known.
+    offlineMediaCodec:
+      type: string
+      nullable: true
+      description: Video codec of the offline copy as the downloader reported it (e.g. avc1, vp09, av01), when known.
+    offlineMediaSizeBytes:
+      type: integer
+      format: int64
+      nullable: true
+      description: File size of the offline copy in bytes, when known.
     sponsorBlockSegments: { type: array, items: { type: object }, default: [] }
     sponsorBlockAvailable:
       type: boolean

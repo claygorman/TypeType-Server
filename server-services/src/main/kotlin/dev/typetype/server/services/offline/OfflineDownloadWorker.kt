@@ -19,7 +19,9 @@ class OfflineDownloadWorker(
     private val fileStore: OfflineFileStore,
     private val diskGuard: OfflineDiskGuard,
     private val sessions: OfflineDownloadSessions? = null,
-    private val resolveFormat: suspend (OfflineDownloadCandidate) -> OfflineVideoFormat = { DEFAULT_FORMAT },
+    private val resolveFormat: suspend (OfflineDownloadCandidate) -> OfflineVideoFormat = {
+        OfflineFormatChooser.fallback(OfflineFormatChooser.DEFAULT_HEIGHT)
+    },
     private val idleMs: Long = 10L * 60L * 1000L,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -51,7 +53,7 @@ class OfflineDownloadWorker(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            DEFAULT_FORMAT
+            OfflineFormatChooser.fallback(OfflineFormatChooser.DEFAULT_HEIGHT)
         }
         val expectedBytes = format.expectedBytes ?: OfflineDiskGuard.estimateBytes(candidate.durationSeconds, format.height)
         diskGuard.blockReason(expectedBytes)?.let { reason ->
@@ -60,17 +62,35 @@ class OfflineDownloadWorker(
             return false
         }
         queue.markDownloading(candidate)
+        logger.info(
+            "offline_cache event=download_start video={} target_height={} height={} codec={} container={} source={}",
+            candidate.videoKey,
+            format.targetHeight ?: "auto",
+            format.height,
+            format.videoCodec ?: "default",
+            format.container,
+            format.source,
+        )
+        val startedAt = System.nanoTime()
         val outcome = try {
             withSession(candidate.userId) { authorization -> download.run(candidate, format, authorization) }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
             OfflineDownloadOutcome.Failed(error.message?.take(OfflineDownloadQueue.MAX_ERROR_LENGTH) ?: "Download failed")
+        } finally {
+            service.progress.clear(candidate.videoKey)
         }
+        logger.info(
+            "offline_cache event=download_end video={} outcome={} bytes={} duration_s={}",
+            candidate.videoKey,
+            outcome.label,
+            (outcome as? OfflineDownloadOutcome.Ready)?.sizeBytes ?: 0,
+            (System.nanoTime() - startedAt) / 1_000_000_000L,
+        )
         return when (outcome) {
             is OfflineDownloadOutcome.Ready -> {
                 if (!queue.markReady(candidate.videoKey, outcome)) fileStore.delete(outcome.fileName)
-                logger.info("offline_cache event=ready video={} bytes={}", candidate.videoKey, outcome.sizeBytes)
                 true
             }
             is OfflineDownloadOutcome.Failed -> {
@@ -85,6 +105,13 @@ class OfflineDownloadWorker(
             }
         }
     }
+
+    private val OfflineDownloadOutcome.label: String
+        get() = when (this) {
+            is OfflineDownloadOutcome.Ready -> "ready"
+            is OfflineDownloadOutcome.Failed -> "failed"
+            is OfflineDownloadOutcome.Paused -> "paused"
+        }
 
     fun close() {
         scope.cancel()
@@ -102,7 +129,6 @@ class OfflineDownloadWorker(
 
     companion object {
         private val logger = LoggerFactory.getLogger(OfflineDownloadWorker::class.java)
-        private val DEFAULT_FORMAT = OfflineVideoFormat(container = "mp4", videoCodec = null, height = OfflineFormatChooser.DEFAULT_HEIGHT)
 
         fun create(
             service: OfflinePlaylistService,
@@ -113,7 +139,7 @@ class OfflineDownloadWorker(
         ): OfflineDownloadWorker = OfflineDownloadWorker(
             service = service,
             queue = OfflineDownloadQueue(),
-            download = OfflineVideoDownload(OfflineDownloaderClient(downloaderServiceUrl), config.fileStore()),
+            download = OfflineVideoDownload(OfflineDownloaderClient(downloaderServiceUrl), config.fileStore(), service.progress),
             fileStore = config.fileStore(),
             diskGuard = config.diskGuard(),
             sessions = OfflineDownloadSessions(authService),

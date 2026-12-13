@@ -34,12 +34,7 @@ class OfflineDownloaderClient(
         client.newCall(Request.Builder().url(jobUrl(jobId)).get().build()).execute().use { response ->
             val body = response.body.string()
             if (!response.isSuccessful) throw IOException(downloaderError(response.code, body))
-            val json = JSONObject(body)
-            return OfflineDownloaderJob(
-                status = json.optString("status"),
-                error = json.optString("error").ifBlank { null },
-                container = json.optJSONObject("resolved")?.optString("container")?.ifBlank { null },
-            )
+            return parseJob(JSONObject(body))
         }
     }
 
@@ -65,6 +60,28 @@ class OfflineDownloaderClient(
 
     companion object {
         private val JSON = "application/json".toMediaType()
+        private const val MAX_CODEC_LENGTH = 64
+
+        fun parseJob(json: JSONObject): OfflineDownloaderJob {
+            val resolved = json.optJSONObject("resolved")
+            return OfflineDownloaderJob(
+                status = json.optString("status"),
+                error = json.optString("error").ifBlank { null },
+                container = resolved?.optString("container")?.ifBlank { null },
+                stage = json.optString("stage").ifBlank { null },
+                progressPercent = json.number("progressPercent")?.toInt(),
+                downloadedBytes = json.number("downloadedBytes")?.toLong(),
+                totalBytes = json.number("totalBytes")?.toLong(),
+                etaSeconds = json.number("etaSeconds")?.toLong(),
+                speedBytesPerSecond = json.number("speedBytesPerSecond")?.toLong(),
+                height = resolved?.number("height")?.toInt()?.takeIf { it > 0 },
+                fps = resolved?.number("fps")?.let { Math.round(it).toInt() }?.takeIf { it > 0 },
+                videoCodec = resolved?.optString("videoCodec")?.trim()?.take(MAX_CODEC_LENGTH)?.ifBlank { null },
+            )
+        }
+
+        private fun JSONObject.number(key: String): Double? =
+            if (isNull(key)) null else optDouble(key).takeIf { it.isFinite() }
 
         fun jobRequest(videoUrl: String, format: OfflineVideoFormat): JSONObject = JSONObject()
             .put("url", videoUrl)

@@ -15,15 +15,28 @@ object OfflineFormatChooser {
             compareBy<VideoStreamItem> { effectiveHeight(it) }
                 .thenByDescending { codecRank(it) }
                 .thenBy { it.bitrate ?: 0 },
-        ) ?: return OfflineVideoFormat(container = "mp4", videoCodec = null, height = targetHeight ?: UNCAPPED_HEIGHT)
+        ) ?: return fallback(targetHeight)
         val audioBytes = audios.maxOfOrNull { it.contentLength } ?: 0L
         return OfflineVideoFormat(
             container = chosen.mimeType.substringAfter('/').substringBefore(';').trim().ifBlank { "mp4" },
             videoCodec = chosen.codec?.substringBefore('.')?.lowercase(),
             height = chosen.height,
             expectedBytes = chosen.contentLength.takeIf { it > 0L }?.plus(audioBytes),
+            targetHeight = targetHeight,
         )
     }
+
+    /**
+     * Used when stream info is unavailable. An empty codec makes the downloader default to avc1, which YouTube
+     * caps at 1080p, so targets above 1080p (or uncapped) ask for vp09 instead.
+     */
+    fun fallback(targetHeight: Int?): OfflineVideoFormat = OfflineVideoFormat(
+        container = "mp4",
+        videoCodec = if (targetHeight == null || targetHeight > DEFAULT_HEIGHT) "vp09" else null,
+        height = targetHeight ?: UNCAPPED_HEIGHT,
+        targetHeight = targetHeight,
+        source = OfflineVideoFormat.SOURCE_FALLBACK,
+    )
 
     fun targetHeight(defaultQuality: String?): Int? {
         val value = defaultQuality?.trim()?.lowercase().orEmpty()

@@ -9,6 +9,8 @@ object OfflineVideosTable : Table("offline_videos") {
     val fileName = text("file_name").nullable()
     val sizeBytes = long("size_bytes").nullable()
     val height = integer("height").nullable()
+    val fps = integer("fps").nullable()
+    val videoCodec = text("video_codec").nullable()
     val error = text("error").nullable()
     val attempts = integer("attempts").default(0)
     val updatedAt = long("updated_at")

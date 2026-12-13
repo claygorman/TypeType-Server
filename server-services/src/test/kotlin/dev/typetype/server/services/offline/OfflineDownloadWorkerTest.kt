@@ -59,6 +59,18 @@ class OfflineDownloadWorkerTest {
     }
 
     @Test
+    fun `live progress is dropped when the download ends`() = runBlocking {
+        val (service, worker) = setup(OfflineDiskSpace(1_000_000_000_000, 900_000_000_000))
+        val key = OfflineVideoKey.of(url)
+        coEvery { download.run(any(), any(), any()) } answers {
+            service.progress.update(OfflineProgressSnapshot(key, progressPercent = 50))
+            OfflineDownloadOutcome.Failed("boom")
+        }
+        assertTrue(worker.runOnce())
+        assertEquals(null, service.progress.forVideo(key))
+    }
+
+    @Test
     fun `a full disk leaves the video queued with a pause message and starts nothing`() = runBlocking {
         val (service, worker) = setup(OfflineDiskSpace(1_000, 50))
         assertFalse(worker.runOnce())

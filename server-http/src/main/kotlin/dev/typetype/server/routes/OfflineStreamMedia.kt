@@ -21,5 +21,12 @@ internal suspend fun StreamResponse.withOfflineMedia(
         logger.warn("offline_cache event=lookup_failed error={}", error.javaClass.simpleName)
         null
     }
-    return if (media == null) this else copy(offlineMediaUrl = media.url, offlineMediaType = media.mimeType)
+    return if (media == null) this else copy(
+        offlineMediaUrl = media.url,
+        offlineMediaType = media.mimeType,
+        offlineMediaHeight = media.height,
+        offlineMediaFps = media.fps,
+        offlineMediaCodec = media.videoCodec,
+        offlineMediaSizeBytes = media.sizeBytes,
+    )
 }

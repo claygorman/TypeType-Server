@@ -5,4 +5,11 @@ data class OfflineVideoFormat(
     val videoCodec: String?,
     val height: Int,
     val expectedBytes: Long? = null,
-)
+    val targetHeight: Int? = null,
+    val source: String = SOURCE_STREAM_INFO,
+) {
+    companion object {
+        const val SOURCE_STREAM_INFO = "stream_info"
+        const val SOURCE_FALLBACK = "fallback"
+    }
+}

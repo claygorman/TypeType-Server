@@ -76,7 +76,7 @@ class OfflinePlaylistRoutesTest {
         val id = playlistId()
         withApp(service) {
             val get = client.get("/playlists/$id/offline") { header(HttpHeaders.Authorization, "Bearer test-jwt") }
-            assertEquals("""{"available":false,"enabled":false,"videos":[]}""", get.bodyAsText())
+            assertEquals("""{"available":false,"enabled":false,"videos":[],"readyBytes":0}""", get.bodyAsText())
             assertEquals(HttpStatusCode.NotFound, client.put("/playlists/$id/offline") { header(HttpHeaders.Authorization, "Bearer test-jwt") }.status)
             assertEquals(HttpStatusCode.NotFound, client.get("/offline-media/aaaaaaaaaaa?token=x").status)
         }
@@ -89,7 +89,7 @@ class OfflinePlaylistRoutesTest {
             assertEquals(HttpStatusCode.Unauthorized, client.put("/playlists/$id/offline").status)
             val put = client.put("/playlists/$id/offline") { header(HttpHeaders.Authorization, "Bearer test-jwt") }
             assertEquals(
-                """{"available":true,"enabled":true,"videos":[{"url":"$videoUrl","status":"queued","sizeBytes":null,"error":null}]}""",
+                """{"available":true,"enabled":true,"videos":[{"url":"$videoUrl","status":"queued","sizeBytes":null,"error":null,"progressPercent":null,"etaSeconds":null,"height":null,"fps":null}],"readyBytes":0}""",
                 put.bodyAsText(),
             )
             val delete = client.delete("/playlists/$id/offline?deleteFiles=true") { header(HttpHeaders.Authorization, "Bearer test-jwt") }

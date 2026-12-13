@@ -26,6 +26,7 @@ class OfflinePlaylistService(
     private val mediaTokens: OfflineMediaTokenService,
     private val wakeSignal: OfflineWakeSignal = OfflineWakeSignal(),
     private val clock: () -> Long = System::currentTimeMillis,
+    val progress: OfflineDownloadProgress = OfflineDownloadProgress(),
 ) {
     private val fileStore = config?.fileStore()
 
@@ -112,19 +113,28 @@ class OfflinePlaylistService(
     suspend fun mediaFor(url: String): OfflineMediaLink? {
         if (fileStore == null) return null
         val key = OfflineVideoKey.of(url)
-        val file = readyFile(key) ?: return null
-        return OfflineMediaLink(url = "$MEDIA_PATH/$key?token=${mediaTokens.createToken(key)}", mimeType = mimeType(file))
+        val row = readyRow(key) ?: return null
+        val file = row[OfflineVideosTable.fileName]?.let { fileStore.resolve(it) } ?: return null
+        return OfflineMediaLink(
+            url = "$MEDIA_PATH/$key?token=${mediaTokens.createToken(key)}",
+            mimeType = mimeType(file),
+            height = row[OfflineVideosTable.height],
+            fps = row[OfflineVideosTable.fps],
+            videoCodec = row[OfflineVideosTable.videoCodec],
+            sizeBytes = row[OfflineVideosTable.sizeBytes],
+        )
     }
 
     fun wake(): Unit = wakeSignal.wake()
 
     suspend fun awaitWake(timeoutMs: Long): Unit = wakeSignal.await(timeoutMs)
 
-    private suspend fun readyFileName(videoKey: String): String? = DatabaseFactory.query {
+    private suspend fun readyFileName(videoKey: String): String? = readyRow(videoKey)?.get(OfflineVideosTable.fileName)
+
+    private suspend fun readyRow(videoKey: String): ResultRow? = DatabaseFactory.query {
         OfflineVideosTable.selectAll()
             .where { (OfflineVideosTable.videoKey eq videoKey) and (OfflineVideosTable.status eq OfflineVideoStatus.READY) }
             .singleOrNull()
-            ?.get(OfflineVideosTable.fileName)
     }
 
     private fun ownsPlaylist(userId: String, playlistId: String): Boolean = PlaylistsTable.selectAll()
@@ -144,17 +154,28 @@ class OfflinePlaylistService(
         val rows = OfflineVideosTable.selectAll()
             .where { OfflineVideosTable.videoKey inList keys.distinct() }
             .associateBy { it[OfflineVideosTable.videoKey] }
-        val videos = urls.mapIndexed { index, url -> statusItem(url, rows[keys[index]], enabled) }
-        return OfflinePlaylistResponse(available = true, enabled = enabled, videos = videos)
+        val videos = urls.mapIndexed { index, url -> statusItem(url, keys[index], rows[keys[index]], enabled) }
+        val readyBytes = rows.values
+            .filter { it[OfflineVideosTable.status] == OfflineVideoStatus.READY }
+            .sumOf { it[OfflineVideosTable.sizeBytes] ?: 0L }
+        return OfflinePlaylistResponse(available = true, enabled = enabled, videos = videos, readyBytes = readyBytes)
     }
 
-    private fun statusItem(url: String, row: ResultRow?, enabled: Boolean): OfflineVideoStatusItem = when {
-        row != null -> OfflineVideoStatusItem(
-            url = url,
-            status = row[OfflineVideosTable.status],
-            sizeBytes = row[OfflineVideosTable.sizeBytes],
-            error = row[OfflineVideosTable.error],
-        )
+    private fun statusItem(url: String, key: String, row: ResultRow?, enabled: Boolean): OfflineVideoStatusItem = when {
+        row != null -> {
+            val status = row[OfflineVideosTable.status]
+            val live = if (status == OfflineVideoStatus.DOWNLOADING) progress.forVideo(key) else null
+            OfflineVideoStatusItem(
+                url = url,
+                status = status,
+                sizeBytes = row[OfflineVideosTable.sizeBytes],
+                error = row[OfflineVideosTable.error],
+                progressPercent = live?.progressPercent,
+                etaSeconds = live?.etaSeconds,
+                height = if (status == OfflineVideoStatus.READY) row[OfflineVideosTable.height] else null,
+                fps = if (status == OfflineVideoStatus.READY) row[OfflineVideosTable.fps] else null,
+            )
+        }
         enabled -> OfflineVideoStatusItem(url = url, status = OfflineVideoStatus.QUEUED)
         else -> OfflineVideoStatusItem(url = url, status = OfflineVideoStatus.NONE)
     }
@@ -167,6 +188,6 @@ class OfflinePlaylistService(
         }
 
         const val MEDIA_PATH = "/api/offline-media"
-        val UNAVAILABLE = OfflinePlaylistResponse(available = false, enabled = false, videos = emptyList())
+        val UNAVAILABLE = OfflinePlaylistResponse(available = false, enabled = false, videos = emptyList(), readyBytes = 0)
     }
 }
