@@ -8,6 +8,8 @@ import dev.typetype.server.db.tables.BlockedVideosTable
 import dev.typetype.server.db.tables.BugReportsTable
 import dev.typetype.server.db.tables.HistoryTable
 import dev.typetype.server.db.tables.FavoritesTable
+import dev.typetype.server.db.tables.OfflineVideosTable
+import dev.typetype.server.db.tables.PlaylistOfflineTable
 import dev.typetype.server.db.tables.PlaylistVideosTable
 import dev.typetype.server.db.tables.PlaylistsTable
 import dev.typetype.server.db.tables.ProgressTable
@@ -90,6 +92,8 @@ object DatabaseFactory {
                 FocusSettingsTable,
                 PlaylistsTable,
                 PlaylistVideosTable,
+                PlaylistOfflineTable,
+                OfflineVideosTable,
                 WatchLaterTable,
                 ProgressTable,
                 SavedPlaylistsTable,

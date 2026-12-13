@@ -13,6 +13,8 @@ import dev.typetype.server.db.tables.FocusSettingsTable
 import dev.typetype.server.db.tables.HistoryTable
 import dev.typetype.server.db.tables.AdminSettingsTable
 import dev.typetype.server.db.tables.PasswordResetTable
+import dev.typetype.server.db.tables.OfflineVideosTable
+import dev.typetype.server.db.tables.PlaylistOfflineTable
 import dev.typetype.server.db.tables.PlaylistVideosTable
 import dev.typetype.server.db.tables.PlaylistsTable
 import dev.typetype.server.db.tables.ProgressTable
@@ -129,6 +131,8 @@ object TestDatabase {
         RssFeedServicesTable.deleteAll()
         RssFeedsTable.deleteAll()
         RssUserPoliciesTable.deleteAll()
+        PlaylistOfflineTable.deleteAll()
+        OfflineVideosTable.deleteAll()
         PlaylistVideosTable.deleteAll()
         PlaylistsTable.deleteAll()
         SavedPlaylistsTable.deleteAll()

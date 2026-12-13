@@ -49,6 +49,8 @@ data class StreamResponse(
     val collections: List<StreamCollectionItem> = emptyList(),
     val parts: List<StreamPartItem> = emptyList(),
     val endScreenElements: List<EndScreenItem> = emptyList(),
+    val offlineMediaUrl: String? = null,
+    val offlineMediaType: String? = null,
     @Transient
     val providerMediaAlternates: Map<String, List<String>> = emptyMap(),
 )
