@@ -10,11 +10,11 @@ private val logger = LoggerFactory.getLogger("dev.typetype.server.routes.Offline
 internal suspend fun StreamResponse.withOfflineMedia(
     url: String,
     userId: String?,
-    offlineMedia: (suspend (String) -> OfflineMediaLink?)?,
+    offlineMedia: (suspend (String, String) -> OfflineMediaLink?)?,
 ): StreamResponse {
     if (offlineMedia == null || userId == null || userId.startsWith("guest:")) return this
     val media = try {
-        offlineMedia(url)
+        offlineMedia(url, userId)
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {
@@ -28,5 +28,7 @@ internal suspend fun StreamResponse.withOfflineMedia(
         offlineMediaFps = media.fps,
         offlineMediaCodec = media.videoCodec,
         offlineMediaSizeBytes = media.sizeBytes,
+        offlineMediaSavedAt = media.savedAt,
+        offlineMediaPlaylists = media.playlists,
     )
 }

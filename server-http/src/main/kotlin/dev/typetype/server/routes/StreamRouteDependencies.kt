@@ -28,5 +28,5 @@ internal data class StreamRouteDependencies(
     val youtubeRelatedVideos: (suspend (String) -> ExtractionResult<List<VideoItem>>)?,
     val tokenServiceUnavailable: () -> Boolean = { false },
     val youtubeSponsorBlock: (suspend (String, StreamResponse) -> StreamResponse)? = null,
-    val offlineMedia: (suspend (String) -> OfflineMediaLink?)? = null,
+    val offlineMedia: (suspend (String, String) -> OfflineMediaLink?)? = null,
 )

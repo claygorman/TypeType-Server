@@ -47,7 +47,7 @@ fun Route.streamRoutes(
     previewsEnabled: Boolean = StreamPreview.enabledByDefault,
     tokenServiceUnavailable: () -> Boolean = { false },
     youtubeSponsorBlock: (suspend (String, StreamResponse) -> StreamResponse)? = null,
-    offlineMedia: (suspend (String) -> OfflineMediaLink?)? = null,
+    offlineMedia: (suspend (String, String) -> OfflineMediaLink?)? = null,
     sabrStreamContractFilter: (suspend (String, StreamResponse) -> StreamResponse?)? = null,
 ) {
     val dependencies = StreamRouteDependencies(

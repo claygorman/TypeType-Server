@@ -55,6 +55,8 @@ data class StreamResponse(
     val offlineMediaFps: Int? = null,
     val offlineMediaCodec: String? = null,
     val offlineMediaSizeBytes: Long? = null,
+    val offlineMediaSavedAt: Long? = null,
+    val offlineMediaPlaylists: List<OfflineMediaPlaylistItem>? = null,
     @Transient
     val providerMediaAlternates: Map<String, List<String>> = emptyMap(),
 )

@@ -118,6 +118,16 @@ StreamResponse:
       format: int64
       nullable: true
       description: File size of the offline copy in bytes, when known.
+    offlineMediaSavedAt:
+      type: integer
+      format: int64
+      nullable: true
+      description: Epoch milliseconds when the offline copy became ready. Set only with offlineMediaUrl.
+    offlineMediaPlaylists:
+      type: array
+      nullable: true
+      items: { $ref: '#/OfflineMediaPlaylistItem' }
+      description: The signed-in user's playlists with offline copies enabled that contain this video. Set only with offlineMediaUrl.
     sponsorBlockSegments: { type: array, items: { type: object }, default: [] }
     sponsorBlockAvailable:
       type: boolean
@@ -139,3 +149,9 @@ EndScreenItem:
     top: { type: number, format: double, description: Top edge as a fraction of the video height. }
     width: { type: number, format: double, description: Width as a fraction of the video width. }
     aspectRatio: { type: number, format: double, description: Width divided by height of the element. }
+OfflineMediaPlaylistItem:
+  type: object
+  required: [id, name]
+  properties:
+    id: { type: string }
+    name: { type: string }

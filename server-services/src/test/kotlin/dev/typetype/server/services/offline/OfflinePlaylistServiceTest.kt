@@ -37,9 +37,9 @@ class OfflinePlaylistServiceTest {
 
     private fun service() = OfflinePlaylistService(OfflineCacheConfig(dir), tokens)
 
-    private suspend fun playlist(vararg urls: String): String {
-        val id = playlists.create(TEST_USER_ID, PlaylistItem(name = "P")).id
-        urls.forEach { playlists.addVideo(TEST_USER_ID, id, PlaylistVideoItem(url = it, title = "T", thumbnail = "", duration = 60)) }
+    private suspend fun playlist(vararg urls: String, name: String = "P", userId: String = TEST_USER_ID): String {
+        val id = playlists.create(userId, PlaylistItem(name = name)).id
+        urls.forEach { playlists.addVideo(userId, id, PlaylistVideoItem(url = it, title = "T", thumbnail = "", duration = 60)) }
         return id
     }
 
@@ -159,5 +159,24 @@ class OfflinePlaylistServiceTest {
         assertNull(downloading.height)
         service.progress.clear(key)
         assertNull(service.status(TEST_USER_ID, id)?.videos?.get(1)?.progressPercent)
+    }
+
+    @Test
+    fun `media lists the user's offline playlists holding the video and when it was saved`() = runBlocking {
+        val service = service()
+        val music = playlist(first, shared, name = "Music")
+        playlist(first, name = "Not offline")
+        val mixes = playlist("https://youtu.be/aaaaaaaaaaa", name = "Mixes")
+        val other = playlist(first, name = "Theirs", userId = "someone-else")
+        playlist(shared, name = "Shared only").also { service.enable(TEST_USER_ID, it) }
+        service.enable(TEST_USER_ID, music)
+        service.enable(TEST_USER_ID, mixes)
+        service.enable("someone-else", other)
+        markReady(service, first)
+        val media = checkNotNull(service.mediaFor(first, TEST_USER_ID))
+        assertEquals(listOf(mixes to "Mixes", music to "Music"), media.playlists.map { it.id to it.name })
+        assertNotNull(media.savedAt)
+        assertEquals(listOf("Theirs"), service.mediaFor(first, "someone-else")?.playlists?.map { it.name })
+        assertEquals(emptyList<Any>(), service.mediaFor(first)?.playlists)
     }
 }

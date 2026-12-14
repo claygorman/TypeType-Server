@@ -5,6 +5,7 @@ import dev.typetype.server.db.tables.OfflineVideosTable
 import dev.typetype.server.db.tables.PlaylistOfflineTable
 import dev.typetype.server.db.tables.PlaylistVideosTable
 import dev.typetype.server.db.tables.PlaylistsTable
+import dev.typetype.server.models.OfflineMediaPlaylistItem
 import dev.typetype.server.models.OfflinePlaylistResponse
 import dev.typetype.server.models.OfflineVideoStatusItem
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -110,10 +111,11 @@ class OfflinePlaylistService(
         return store.resolve(fileName)
     }
 
-    suspend fun mediaFor(url: String): OfflineMediaLink? {
+    suspend fun mediaFor(url: String, userId: String? = null): OfflineMediaLink? {
         if (fileStore == null) return null
         val key = OfflineVideoKey.of(url)
         val row = readyRow(key) ?: return null
+        val keptBy = userId?.let { DatabaseFactory.query { playlistsKeeping(it, key) } }.orEmpty()
         val file = row[OfflineVideosTable.fileName]?.let { fileStore.resolve(it) } ?: return null
         return OfflineMediaLink(
             url = "$MEDIA_PATH/$key?token=${mediaTokens.createToken(key)}",
@@ -122,6 +124,8 @@ class OfflinePlaylistService(
             fps = row[OfflineVideosTable.fps],
             videoCodec = row[OfflineVideosTable.videoCodec],
             sizeBytes = row[OfflineVideosTable.sizeBytes],
+            savedAt = row[OfflineVideosTable.updatedAt],
+            playlists = keptBy,
         )
     }
 
@@ -140,6 +144,23 @@ class OfflinePlaylistService(
     private fun ownsPlaylist(userId: String, playlistId: String): Boolean = PlaylistsTable.selectAll()
         .where { (PlaylistsTable.id eq playlistId) and (PlaylistsTable.userId eq userId) }
         .any()
+
+    private fun playlistsKeeping(userId: String, videoKey: String): List<OfflineMediaPlaylistItem> {
+        val enabledIds = PlaylistOfflineTable.select(PlaylistOfflineTable.playlistId)
+            .where { PlaylistOfflineTable.userId eq userId }
+            .map { it[PlaylistOfflineTable.playlistId] }
+        if (enabledIds.isEmpty()) return emptyList()
+        val containing = PlaylistVideosTable.select(PlaylistVideosTable.playlistId, PlaylistVideosTable.url)
+            .where { (PlaylistVideosTable.playlistId inList enabledIds) and (PlaylistVideosTable.userId eq userId) }
+            .filter { OfflineVideoKey.of(it[PlaylistVideosTable.url]) == videoKey }
+            .map { it[PlaylistVideosTable.playlistId] }
+            .toSet()
+        if (containing.isEmpty()) return emptyList()
+        return PlaylistsTable.select(PlaylistsTable.id, PlaylistsTable.name)
+            .where { (PlaylistsTable.id inList containing) and (PlaylistsTable.userId eq userId) }
+            .orderBy(PlaylistsTable.name to SortOrder.ASC, PlaylistsTable.id to SortOrder.ASC)
+            .map { OfflineMediaPlaylistItem(id = it[PlaylistsTable.id], name = it[PlaylistsTable.name]) }
+    }
 
     private fun playlistUrls(userId: String, playlistId: String): List<String> = PlaylistVideosTable
         .select(PlaylistVideosTable.url)
